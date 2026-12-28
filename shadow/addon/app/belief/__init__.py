@@ -5,4 +5,4 @@ intervals, and records what it *would* recommend. It has no path to act on
 Home Assistant (design: files/phase3-shadow-mode-design.md).
 """
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"

@@ -164,5 +164,14 @@ class PackagingTest(unittest.TestCase):
         self.assertIn("/data/options.json", run_sh)
 
 
+    def test_reconnect_status_not_gated_on_connected_flag(self) -> None:
+        # Regression (live 2026-12-28): the reconnecting branch clears
+        # `connected`, so gating the authenticated branch on it left the
+        # reported status stuck at disconnected after a real reconnect.
+        shim = read(SHIM)
+        self.assertNotIn("connected && /authenticated", shim)
+        self.assertIn("connected = true;", shim)
+
+
 if __name__ == "__main__":
     unittest.main()

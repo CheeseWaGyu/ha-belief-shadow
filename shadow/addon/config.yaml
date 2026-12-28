@@ -1,5 +1,5 @@
 name: "Belief Shadow (phantom)"
-version: "0.1.0"
+version: "0.1.1"
 slug: "belief_shadow"
 description: "Phase 3影モード: FP2在室センサーの信念区間を推定して記録・公開するだけのアドオン。HAへ作用する経路は持たない。"
 arch:

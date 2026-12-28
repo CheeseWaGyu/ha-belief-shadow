@@ -287,9 +287,13 @@ async function startConsumer() {
       if (status.detail?.startsWith("reconnecting")) {
         connected = false;
         emitStatus("disconnected", { detail: status.detail });
-      } else if (connected && /authenticated|reconnected/.test(status.detail || "")) {
+      } else if (/authenticated|reconnected/.test(status.detail || "")) {
         // The client re-subscribes itself after a drop and re-sends a
-        // snapshot through the same callback.
+        // snapshot through the same callback. Do not gate on `connected`:
+        // the reconnecting branch above cleared it, which previously left
+        // the reported status stuck at disconnected after a successful
+        // reconnect (observed live 2026-12-28).
+        connected = true;
         emitStatus("connected");
       }
     },
