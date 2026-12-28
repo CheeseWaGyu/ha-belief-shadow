@@ -27,6 +27,7 @@
 | `docs/phase3-shadow-mode-design.md` | Phase 3 影モード設計 |
 | `docs/phase3-varco-consumer-check.md` | Varco-JIT consumer としてアドオンを登録できるかの確認 |
 | `docs/security-host-network.md` | `host_network: true` 指摘への判断（リスク受容＋送信先 allowlist＋段階分け） |
+| `docs/deployment-checklist.md` | 影モード配備の手順と確認項目 |
 | `phase1a/` | 故障モード付き HMM＋シナリオ包絡のオフライン実装 |
 | `lean/` | Lean 4 形式化（core + Rat のみ、Mathlib なし） |
 | `shadow/` | 影モード実装（アドオン＋companion integration＋テスト） |

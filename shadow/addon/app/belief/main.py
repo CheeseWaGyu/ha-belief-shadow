@@ -79,6 +79,25 @@ def _floor_minute(dt: datetime) -> datetime:
     return dt.replace(second=0, microsecond=0)
 
 
+def _format_fingerprint(public_key_b64url: str) -> str | None:
+    """SHA-256 fingerprint, same grouping as the companion config flow."""
+    import base64
+    import hashlib
+
+    try:
+        raw = base64.urlsafe_b64decode(
+            public_key_b64url + "=" * (-len(public_key_b64url) % 4)
+        )
+    except Exception:
+        return None
+    if len(raw) != 32:
+        return None
+    digest = hashlib.sha256(raw).hexdigest()
+    groups = [digest[i : i + 4] for i in range(0, len(digest), 4)]
+    lines = [" ".join(groups[i : i + 8]) for i in range(0, len(groups), 8)]
+    return " / ".join(lines)
+
+
 class BeliefService:
     """Message handling + ticking, independent of the subprocess plumbing
     so tests can drive it directly (manual tick)."""
@@ -187,7 +206,25 @@ class BeliefService:
         new_state = str(msg.get("subscription_state") or "error")
         self.status_detail = str(msg.get("detail") or "")
         if msg.get("consumer_public_key") is not None:
-            self.consumer_public_key = str(msg["consumer_public_key"])
+            public_key = str(msg["consumer_public_key"])
+            if public_key != self.consumer_public_key:
+                self.consumer_public_key = public_key
+                # Pairing surface: the public key is not a secret, and the
+                # companion config flow needs it. Log it (with the same
+                # fingerprint format the config flow shows) so the owner
+                # can copy it from the add-on log. The private key never
+                # leaves /data and is never logged.
+                print(
+                    "belief: consumer public key for companion pairing: "
+                    f"{public_key}",
+                    file=sys.stderr,
+                )
+                fingerprint = _format_fingerprint(public_key)
+                if fingerprint:
+                    print(
+                        f"belief: consumer key fingerprint: {fingerprint}",
+                        file=sys.stderr,
+                    )
         prev_state = self.subscription_state
         self.subscription_state = new_state
         outbound: list[dict] = []
