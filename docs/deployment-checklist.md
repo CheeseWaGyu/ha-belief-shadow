@@ -8,8 +8,11 @@ grantパネル承認）をこの順で進める。どれかで止めても既存
 
 - アドオン: `shadow/addon/` の中身を HA の `/addons/belief_shadow/` へ
   （`config.yaml` が直下に来る形）。Samba / SSH / Studio Code Server 等。
-- companion: `shadow/companion/custom_components/belief_shadow/` を
-  HA の `/config/custom_components/belief_shadow/` へ。
+- companion: リポジトリ直下の `custom_components/belief_shadow/` を
+  Marketplace/HACS のカスタムリポジトリとしてインストールする
+  （手動配置なら HA の `/config/custom_components/belief_shadow/` へ）。
+  正本は `shadow/companion/custom_components/belief_shadow/` で、
+  リポジトリ直下はそのコピー。変更時は両方を同期する。
 
 ## 1. アドオンインストール
 
@@ -45,7 +48,7 @@ grantパネル承認）をこの順で進める。どれかで止めても既存
 
 ## 3. companion integration配置・有効化
 
-1. `/config/custom_components/belief_shadow/` 配置後、HA を再起動する
+1. Marketplace/HACS でインストール（または手動配置）後、HA を再起動する
    （custom component の初回読み込みのため）。
 2. 設定 → デバイスとサービス → 統合を追加 → 「Belief Shadow」を選ぶ。
 3. アドオンログの公開鍵を貼り、`ha_port` はアドオン設定と同値にする。
