@@ -52,14 +52,40 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { VarcoConnectionStrategy, consumerIdentityFromPrivateKey, createVarcoClient } from "@varco/client";
 
-const ENTITIES = Array.from(
+const FP2_ENTITIES = Array.from(
   { length: 11 },
   (_, i) => `binary_sensor.bedroom_presence_sensor_fp2_f9cb_presence_sensor_${i + 1}`,
 );
 
+// Phase 3b-1 sleep inputs (owner decision 2026-12-28: these belong to the
+// phantom grant, not the smart-home grant). Read/subscribe/history only;
+// recorded raw in the extension DB, not yet used by the FP2 belief model.
+// Screen-dark/interactive-off is not proof of sleep (the sleep app darkens
+// the screen while the phone stays awake), so several weak signals are
+// collected for the sleep-belief model instead of one decisive one.
+const SLEEP_ENTITIES = [
+  "input_boolean.shui_mian_ji_ce",
+  "sensor.sleepd_pinekasu_state",
+  "binary_sensor.scv37_interactive",
+  "sensor.scv37_sleep_confidence",
+  "binary_sensor.scv37_doze_mode",
+  "binary_sensor.scv37_device_locked",
+  "binary_sensor.scv37_keyguard_locked",
+  "sensor.scv37_last_used_app",
+  "binary_sensor.scv37_is_charging",
+  "sensor.scv37_battery_state",
+  "sensor.scv37_charger_type",
+  "sensor.scv37_do_not_disturb_sensor",
+  "sensor.scv37_next_alarm",
+  "sensor.scv37_light_sensor",
+  "sensor.scv37_detected_activity",
+];
+
+const ENTITIES = [...FP2_ENTITIES, ...SLEEP_ENTITIES];
+
 const MANIFEST = {
   name: "Belief Shadow (phantom)",
-  version: "0.1.0",
+  version: "0.2.0",
   read_entities: ENTITIES,
   subscriptions: ENTITIES,
   history: ENTITIES,
@@ -257,7 +283,7 @@ async function connectAndSubscribe() {
   await client.subscribeEntities(ENTITIES, onSubscriptionEvent);
   connected = true;
   emitStatus("connected");
-  log("info", `subscribed to ${ENTITIES.length} FP2 presence sensors via relay`);
+  log("info", `subscribed to ${ENTITIES.length} entities (FP2 + sleep inputs) via relay`);
 }
 
 async function startConsumer() {

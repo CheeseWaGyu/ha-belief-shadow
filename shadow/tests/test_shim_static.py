@@ -173,5 +173,17 @@ class PackagingTest(unittest.TestCase):
         self.assertIn("connected = true;", shim)
 
 
+    def test_sleep_entities_in_manifest(self) -> None:
+        shim = read(SHIM)
+        for entity in (
+            "input_boolean.shui_mian_ji_ce",
+            "sensor.scv37_sleep_confidence",
+            "binary_sensor.scv37_doze_mode",
+            "binary_sensor.scv37_interactive",
+        ):
+            self.assertIn(entity, shim)
+        self.assertIn("SLEEP_ENTITIES", shim)
+
+
 if __name__ == "__main__":
     unittest.main()
