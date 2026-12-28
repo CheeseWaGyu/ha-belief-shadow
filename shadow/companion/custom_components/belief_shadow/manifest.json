@@ -1,1 +1,12 @@
-{"codeowners":[],"config_flow":true,"documentation":"https://example.invalid/belief-shadow","domain":"belief_shadow","iot_class":"local_push","name":"Belief Shadow (phantom)","version":"0.1.0"}
+{
+  "codeowners": [
+    "@CheeseWaGyu"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/CheeseWaGyu/ha-belief-shadow",
+  "domain": "belief_shadow",
+  "iot_class": "local_push",
+  "name": "Belief Shadow (phantom)",
+  "version": "0.1.0",
+  "issue_tracker": "https://github.com/CheeseWaGyu/ha-belief-shadow/issues"
+}
