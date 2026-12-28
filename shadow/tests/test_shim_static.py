@@ -72,6 +72,34 @@ class ShimSourceTest(unittest.TestCase):
         self.assertIn("BELIEF_SHIM_MOCK", self.src)
         self.assertIn("mock_observation", self.src)
 
+    def test_destination_allowlist_loopback_only(self) -> None:
+        # Compensating control for host_network: true (see
+        # docs/security-host-network.md). Both configured destinations
+        # must pass the loopback allowlist at startup, fail-closed.
+        self.assertIn("assertLoopbackDestination", self.src)
+        self.assertRegex(
+            self.src,
+            r'assertLoopbackDestination\(BRIDGE_URL, \{ protocols: \["ws:"\]',
+        )
+        self.assertRegex(
+            self.src,
+            r'assertLoopbackDestination\(BELIEF_URL, \{\s*protocols: \["http:"\],\s*pathname: "/belief"',
+        )
+        self.assertIn('url.hostname !== "127.0.0.1"', self.src)
+
+    def test_no_other_network_destinations(self) -> None:
+        # Every URL literal in the shim's own source is loopback, and the
+        # only fetch call site targets the allowlisted BELIEF_URL.
+        for literal in re.findall(r"(?:https?|wss?)://[^\s\"'`]+", self.src):
+            self.assertTrue(
+                literal.startswith(("http://127.0.0.1", "ws://127.0.0.1")),
+                f"non-loopback URL literal in shim: {literal}",
+            )
+        self.assertEqual(self.src.count("fetch("), 1)
+        self.assertIn("fetch(BELIEF_URL", self.src)
+        for forbidden in ("net.connect", "createConnection", "dns.lookup", "dgram"):
+            self.assertNotIn(forbidden, self.src)
+
 
 class AddonConfigTest(unittest.TestCase):
     @classmethod

@@ -72,6 +72,41 @@ const AUTHORITY_ID = (process.env.BELIEF_AUTHORITY_ID || "").trim();
 const BRIDGE_URL = (process.env.BELIEF_BRIDGE_URL || "ws://127.0.0.1:8787").trim();
 const HA_PORT = Number(process.env.BELIEF_HA_PORT || "8123");
 const BELIEF_URL = process.env.BELIEF_BELIEF_URL || `http://127.0.0.1:${HA_PORT}/belief`;
+
+// Destination allowlist (compensating control for host_network: true).
+// The add-on shares the host network namespace only because the Varco
+// bridge listens on 127.0.0.1 alone. In exchange, this shim refuses to
+// talk to anything except the two loopback destinations it exists for:
+// the bridge WebSocket and the companion integration's /belief view.
+// Any other configured destination is a startup error, never a fallback.
+// See docs/security-host-network.md in the repository.
+function assertLoopbackDestination(rawUrl, { protocols, pathname = null, label }) {
+  let url;
+  try {
+    url = new URL(rawUrl);
+  } catch {
+    throw new Error(`${label} is not a valid URL: ${rawUrl}`);
+  }
+  if (!protocols.includes(url.protocol)) {
+    throw new Error(`${label} protocol ${url.protocol} is not allowlisted`);
+  }
+  if (url.hostname !== "127.0.0.1") {
+    throw new Error(`${label} host ${url.hostname} is not allowlisted (127.0.0.1 only)`);
+  }
+  if (url.username || url.password) {
+    throw new Error(`${label} must not carry credentials`);
+  }
+  if (pathname !== null && url.pathname !== pathname) {
+    throw new Error(`${label} path ${url.pathname} is not allowlisted (${pathname} only)`);
+  }
+  return url;
+}
+assertLoopbackDestination(BRIDGE_URL, { protocols: ["ws:"], label: "BELIEF_BRIDGE_URL" });
+assertLoopbackDestination(BELIEF_URL, {
+  protocols: ["http:"],
+  pathname: "/belief",
+  label: "BELIEF_BELIEF_URL",
+});
 const DATA_DIR = process.env.BELIEF_DATA_DIR || "/data";
 const CONNECT_RETRY_MS = Math.max(1000, Number(process.env.BELIEF_CONNECT_RETRY_MS || "30000") || 30000);
 const HISTORY_CHUNK = 10; // Authority limit: max 10 entities per history query.

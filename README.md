@@ -13,7 +13,7 @@
 
 - Phase 1 / 1a: オフライン設計・実装・backtest 完了（`phase1a/`、`docs/`）
 - Phase 2: Lean 4 で数学的核 48 定理を証明、sorry なし（`lean/`）
-- Phase 3: 影モードの設計とローカル実装完了、テスト 73 件合格（`shadow/`）。
+- Phase 3: 影モードの設計とローカル実装完了、テスト 75 件合格（`shadow/`）。
   **HA への配備は未実施**で、所有者の承認待ちです。
 
 ## 構成
@@ -26,6 +26,7 @@
 | `docs/phase1a-abstain-analysis-2026-12-27.md` | 保留（abstain）約11%の内訳分析 |
 | `docs/phase3-shadow-mode-design.md` | Phase 3 影モード設計 |
 | `docs/phase3-varco-consumer-check.md` | Varco-JIT consumer としてアドオンを登録できるかの確認 |
+| `docs/security-host-network.md` | `host_network: true` 指摘への判断（リスク受容＋送信先 allowlist＋段階分け） |
 | `phase1a/` | 故障モード付き HMM＋シナリオ包絡のオフライン実装 |
 | `lean/` | Lean 4 形式化（core + Rat のみ、Mathlib なし） |
 | `shadow/` | 影モード実装（アドオン＋companion integration＋テスト） |
@@ -51,6 +52,6 @@
 ## テスト
 
 ```bash
-cd shadow && python3 -m unittest discover -s tests   # 73 tests
+cd shadow && python3 -m unittest discover -s tests   # 75 tests
 cd lean && lake build                                 # Lean 4.37.1
 ```
