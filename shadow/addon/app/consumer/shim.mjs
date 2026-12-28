@@ -203,6 +203,7 @@ async function forwardBeliefUpdate(payloadJson) {
     const signature = await identity.sign(new TextEncoder().encode(payloadJson));
     const response = await fetch(BELIEF_URL, {
       method: "POST",
+      redirect: "error",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ payload_json: payloadJson, signature, consumer_public_key: identity.publicKey }),
       signal: AbortSignal.timeout(5000),

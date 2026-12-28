@@ -63,10 +63,13 @@ MEDIUM はやや過大評価と考える。
   （fail-closed）にする。許可するのは次の2つだけ。
   - bridge: `ws://127.0.0.1:<port>`（ws のみ、資格情報なし）
   - 信念更新: `http://127.0.0.1:<port>/belief`（http のみ、パス固定）
+- `/belief` への POST はリダイレクトをエラーとして扱い、許可された
+  loopback 応答から別の宛先へ payload が転送されないようにする。
 - 静的テストで固定する（`shadow/tests/test_shim_static.py`）。
   - allowlist 検証が両送信先に掛かっていること
   - シム一次コード内の URL リテラルが全て loopback であること
   - `fetch` の呼び出し箇所が allowlist 済み `BELIEF_URL` の1箇所だけ
+  - 許可先への POST がリダイレクトを追従しないこと
   - 生ソケット／DNS 系 API への参照がないこと
 - `host_network: true` の代償は、アドオン config のコメント、
   影モード設計書、配備承認事項に明記済み。

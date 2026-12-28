@@ -100,6 +100,14 @@ class ShimSourceTest(unittest.TestCase):
         for forbidden in ("net.connect", "createConnection", "dns.lookup", "dgram"):
             self.assertNotIn(forbidden, self.src)
 
+    def test_belief_post_rejects_redirects(self) -> None:
+        # A redirect from an allowed loopback endpoint must not forward the
+        # signed belief payload to a different destination.
+        fetch_start = self.src.index("fetch(BELIEF_URL, {")
+        fetch_end = self.src.index("\n    });", fetch_start)
+        fetch_options = self.src[fetch_start:fetch_end]
+        self.assertRegex(fetch_options, r'\bredirect:\s*"error"')
+
 
 class AddonConfigTest(unittest.TestCase):
     @classmethod
