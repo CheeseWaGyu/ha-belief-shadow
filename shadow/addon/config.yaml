@@ -1,0 +1,35 @@
+name: "Belief Shadow (phantom)"
+version: "0.1.0"
+slug: "belief_shadow"
+description: "Phase 3影モード: FP2在室センサーの信念区間を推定して記録・公開するだけのアドオン。HAへ作用する経路は持たない。"
+arch:
+  - amd64
+  - aarch64
+init: false
+startup: services
+boot: auto
+# Varco bridgeはHAホストの127.0.0.1:8787のみでlistenしているため、
+# 通常のアドオンコンテナからは届かない。host_networkでホストの
+# ネットワーク名前空間を共有し、ws://127.0.0.1:8787へ直接接続する
+# (bdzbridgeアドオンに前例あり)。代償としてLANやlocalhost上の
+# 他サービスへも到達可能になる点は、承認時に確認する事項。
+# companion integrationへの信念更新 (HA自身のHTTPポート上の /belief view、
+# 127.0.0.1:<ha_port>) も同じ前提。専用リスナは開けない。
+host_network: true
+# HA API全体へのトークンが渡るため付けない。入力はVarco-JITの
+# 専用grant (read/subscribe/historyのみ、actions 0) 経由のみ。
+homeassistant_api: false
+# configマウントは付けない (map指定なし)。永続化はアドオン標準の
+# /data のみ (拡張DB、consumer秘密鍵)。
+options:
+  # Varco Authority ID。空の間は接続せず、信念更新の署名・転送だけ行う。
+  authority_id: ""
+  bridge_url: "ws://127.0.0.1:8787"
+  # HA自身のHTTPポート (127.0.0.1)。信念更新はこのポートの /belief へPOSTする。
+  ha_port: 8123
+  log_level: "info"
+schema:
+  authority_id: str?
+  bridge_url: str
+  ha_port: int(1024,65535)
+  log_level: list(debug|info|warning|error)

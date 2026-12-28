@@ -1,0 +1,279 @@
+{
+  "created": "2026-12-27",
+  "fault_emission": {
+    "target_known_given_unavailable": 0.02,
+    "target_on_given_flicker": 0.5,
+    "target_on_given_ghost": 0.98,
+    "target_on_given_stuck_off": 0.02,
+    "target_unavailable_given_other": 0.01,
+    "target_unavailable_given_unavailable": 0.98,
+    "target_onset_given_ghost": 0.9,
+    "target_persist_given_ghost": 0.99,
+    "target_onset_given_stuck_off": 0.01,
+    "target_persist_given_stuck_off": 0.05,
+    "target_onset_given_flicker": 0.5,
+    "target_persist_given_flicker": 0.5
+  },
+  "mechanics_sensor": 8,
+  "model_version": "phase1a-v2",
+  "note": "v2 (2026-12-27): replaced per-minute independent level emission (v1) with Markov onset/persistence emission. Reason: v1 compounded the same persistent ON level as independent evidence every minute, driving ghost posterior to ~0.99 during ordinary supported ON runs and room interval width to ~0.03; this contradicts the design principle that a ghost/misattribution is a persistent state, not per-minute independent evidence. v1 summary kept as results/backtest-summary-v1-level-emission.json. Thresholds unchanged from v1.",
+  "occupancy_transition": {
+    "absent": {
+      "absent": 0.993,
+      "bed": 0.001,
+      "elsewhere": 0.004,
+      "target": 0.002
+    },
+    "bed": {
+      "absent": 0.001,
+      "bed": 0.995,
+      "elsewhere": 0.003,
+      "target": 0.001
+    },
+    "elsewhere": {
+      "absent": 0.004,
+      "bed": 0.01,
+      "elsewhere": 0.976,
+      "target": 0.01
+    },
+    "target": {
+      "absent": 0.003,
+      "bed": 0.002,
+      "elsewhere": 0.025,
+      "target": 0.97
+    }
+  },
+  "prior_fault": {
+    "flicker": 0.01,
+    "ghost": 0.01,
+    "normal": 0.97,
+    "stuck_off": 0.005,
+    "unavailable": 0.005
+  },
+  "prior_occupancy": {
+    "absent": 0.4,
+    "bed": 0.15,
+    "elsewhere": 0.35,
+    "target": 0.1
+  },
+  "scenarios": {
+    "central": {
+      "comment": "Middle assumptions.",
+      "flicker_entry_per_min": 0.001,
+      "ghost_entry_per_min": 0.001,
+      "ghost_exit_per_min": 0.01,
+      "stuck_off_entry_per_min": 0.0005,
+      "support_activity": {
+        "absent": 0.03,
+        "bed": 0.75,
+        "elsewhere": 0.45,
+        "target": 0.25
+      },
+      "target_on_normal": {
+        "absent": 0.01,
+        "bed": 0.15,
+        "elsewhere": 0.12,
+        "target": 0.92
+      },
+      "unavailable_entry_per_min": 0.0005,
+      "target_onset_normal": {
+        "absent": 0.005,
+        "target": 0.3,
+        "elsewhere": 0.04,
+        "bed": 0.05
+      },
+      "target_persist_normal": {
+        "absent": 0.5,
+        "target": 0.97,
+        "elsewhere": 0.95,
+        "bed": 0.95
+      },
+      "support_onset": {
+        "absent": 0.02,
+        "target": 0.1,
+        "elsewhere": 0.2,
+        "bed": 0.3
+      },
+      "support_persist": {
+        "absent": 0.3,
+        "target": 0.6,
+        "elsewhere": 0.85,
+        "bed": 0.9
+      }
+    },
+    "correlated": {
+      "comment": "Common-cause noise: support flickers even when absent, static elsewhere often uncorroborated.",
+      "flicker_entry_per_min": 0.004,
+      "ghost_entry_per_min": 0.002,
+      "ghost_exit_per_min": 0.008,
+      "stuck_off_entry_per_min": 0.0005,
+      "support_activity": {
+        "absent": 0.08,
+        "bed": 0.65,
+        "elsewhere": 0.25,
+        "target": 0.3
+      },
+      "target_on_normal": {
+        "absent": 0.03,
+        "bed": 0.2,
+        "elsewhere": 0.18,
+        "target": 0.9
+      },
+      "unavailable_entry_per_min": 0.002,
+      "target_onset_normal": {
+        "absent": 0.015,
+        "target": 0.3,
+        "elsewhere": 0.06,
+        "bed": 0.07
+      },
+      "target_persist_normal": {
+        "absent": 0.7,
+        "target": 0.96,
+        "elsewhere": 0.96,
+        "bed": 0.96
+      },
+      "support_onset": {
+        "absent": 0.06,
+        "target": 0.15,
+        "elsewhere": 0.15,
+        "bed": 0.25
+      },
+      "support_persist": {
+        "absent": 0.5,
+        "target": 0.7,
+        "elsewhere": 0.8,
+        "bed": 0.85
+      }
+    },
+    "optimistic": {
+      "comment": "Misattribution common, ghost rare and short, static person often leaves support zones off.",
+      "flicker_entry_per_min": 0.0008,
+      "ghost_entry_per_min": 0.0002,
+      "ghost_exit_per_min": 0.02,
+      "stuck_off_entry_per_min": 0.0003,
+      "support_activity": {
+        "absent": 0.02,
+        "bed": 0.7,
+        "elsewhere": 0.3,
+        "target": 0.2
+      },
+      "target_on_normal": {
+        "absent": 0.005,
+        "bed": 0.3,
+        "elsewhere": 0.25,
+        "target": 0.92
+      },
+      "unavailable_entry_per_min": 0.0003,
+      "target_onset_normal": {
+        "absent": 0.002,
+        "target": 0.25,
+        "elsewhere": 0.08,
+        "bed": 0.1
+      },
+      "target_persist_normal": {
+        "absent": 0.4,
+        "target": 0.97,
+        "elsewhere": 0.97,
+        "bed": 0.97
+      },
+      "support_onset": {
+        "absent": 0.01,
+        "target": 0.08,
+        "elsewhere": 0.15,
+        "bed": 0.25
+      },
+      "support_persist": {
+        "absent": 0.2,
+        "target": 0.5,
+        "elsewhere": 0.8,
+        "bed": 0.85
+      }
+    },
+    "pessimistic": {
+      "comment": "Ghost comparatively common and long, misattribution rare, support zones sensitive.",
+      "flicker_entry_per_min": 0.002,
+      "ghost_entry_per_min": 0.004,
+      "ghost_exit_per_min": 0.005,
+      "stuck_off_entry_per_min": 0.001,
+      "support_activity": {
+        "absent": 0.02,
+        "bed": 0.85,
+        "elsewhere": 0.65,
+        "target": 0.3
+      },
+      "target_on_normal": {
+        "absent": 0.02,
+        "bed": 0.05,
+        "elsewhere": 0.04,
+        "target": 0.9
+      },
+      "unavailable_entry_per_min": 0.001,
+      "target_onset_normal": {
+        "absent": 0.01,
+        "target": 0.3,
+        "elsewhere": 0.015,
+        "bed": 0.02
+      },
+      "target_persist_normal": {
+        "absent": 0.6,
+        "target": 0.96,
+        "elsewhere": 0.9,
+        "bed": 0.9
+      },
+      "support_onset": {
+        "absent": 0.01,
+        "target": 0.15,
+        "elsewhere": 0.3,
+        "bed": 0.4
+      },
+      "support_persist": {
+        "absent": 0.2,
+        "target": 0.7,
+        "elsewhere": 0.9,
+        "bed": 0.95
+      }
+    }
+  },
+  "support_sensors": [
+    2,
+    3,
+    5,
+    6,
+    7,
+    10,
+    11
+  ],
+  "thresholds": {
+    "absent_room_upper": 0.2,
+    "present_room_lower": 0.8,
+    "present_target_lower": 0.8,
+    "suspect_ghost_lower": 0.5,
+    "suspect_uncorroborated_minutes": 30
+  },
+  "transition_count_emission": {
+    "comment": "P(category | fault) for target transitions in the preceding minute: 0, 1, >=2. Softened in v2: FP2 zones flicker during ordinary presence.",
+    "flicker": [
+      0.2,
+      0.3,
+      0.5
+    ],
+    "other": [
+      0.7,
+      0.25,
+      0.05
+    ]
+  },
+  "unavailable_widening_cap": 0.4,
+  "unavailable_widening_per_min": 0.002,
+  "whole_room_sensor": 1,
+  "zones": {
+    "balcony": {
+      "label": "Balcony",
+      "presence_sensor": 4
+    },
+    "window": {
+      "label": "Window",
+      "presence_sensor": 9
+    }
+  }
+}

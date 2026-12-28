@@ -1,0 +1,6 @@
+name = "phantom-probability"
+version = "0.1.0"
+defaultTargets = ["PhantomProbability"]
+
+[[lean_lib]]
+name = "PhantomProbability"

@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.lake/
+node_modules/
+dist/
+*.db
+*.db-wal
+*.db-shm
+consumer_identity.json
+*.muse-github-snapshot-sync.json
+*.muse-github-snapshot-sync.json.tmp-*
