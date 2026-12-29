@@ -117,6 +117,14 @@ class MockFlowTest(unittest.TestCase):
             at = start + timedelta(minutes=minute)
             if minute == 5:
                 self.feed(2, "off", at)
+            # Shim 60 s heartbeat keeps the observation path fresh
+            # (addon 0.3.0 freshness guard) during the quiet stretch.
+            self.service.handle_message(
+                {"type": "status", "subscription_state": "connected",
+                 "detail": "", "consumer_public_key": None,
+                 "heartbeat": True, "heartbeat_seq": minute},
+                now=at,
+            )
             message = self.service.tick(at)
         assert message is not None
         return message

@@ -253,7 +253,7 @@ class TestEngineTick(EngineDbTestCase):
     def test_disconnected_tick_is_abstain_not_absent(self):
         self.ingest_all_off(0)
         for i in range(1, 121):  # long all-off: absent while connected
-            payload = self.engine.tick(at(i))
+            payload = self.engine.tick(at(i), liveness_age_sec=0.0)
         self.assertEqual(payload["zones"]["balcony"]["decision"], "absent")
         payload = self.engine.tick(at(121), subscription_state="disconnected")
         self.assertEqual(payload["zones"]["balcony"]["decision"], "abstain")
@@ -268,11 +268,11 @@ class TestEngineTick(EngineDbTestCase):
         self.ingest(4, "on", 0)
         self.ingest(2, "on", 0)
         for i in range(1, 6):
-            self.engine.tick(at(i))
+            self.engine.tick(at(i), liveness_age_sec=0.0)
         self.ingest(2, "off", 5)  # support stops; target stays on (ghost-like)
         decisions = []
         for i in range(6, 106):
-            payload = self.engine.tick(at(i))
+            payload = self.engine.tick(at(i), liveness_age_sec=0.0)
             decisions.append(payload["zones"]["balcony"]["decision"])
         self.assertIn("suspect", decisions)
         notify = [r["recommendation"] for r in self.db.rows("decisions")
@@ -287,7 +287,7 @@ class TestEngineTick(EngineDbTestCase):
         self.ingest(4, "off", 105)
         self.ingest(1, "off", 105)
         for i in range(106, 116):
-            self.engine.tick(at(i))
+            self.engine.tick(at(i), liveness_age_sec=0.0)
         suspect_eps = [e for e in self.db.rows("episodes")
                        if e["kind"] == "suspect" and e["target"] == "balcony"]
         self.assertEqual(len(suspect_eps), 1)

@@ -41,6 +41,13 @@
 //   BELIEF_HA_PORT       HA HTTP port on 127.0.0.1, default 8123
 //   BELIEF_DATA_DIR      identity storage, default /data
 //   BELIEF_LOG_LEVEL     debug|info|warning|error, default info
+//   BELIEF_HEARTBEAT_MS  status heartbeat interval, default 60000. The
+//                        current status is re-emitted every interval with
+//                        "heartbeat":true and a monotonic "heartbeat_seq"
+//                        so Python's freshness guard can tell a silent-
+//                        but-connected path from a dead one (guard.py).
+//                        Internal add-on communication only; the grant
+//                        manifest is unchanged by heartbeats.
 //   BELIEF_SHIM_MOCK=1   MOCK MODE for integration tests: no real connection,
 //                        stdin {"type":"mock_observation",...} is relayed as
 //                        an observation and status "connected" is reported.
@@ -83,6 +90,10 @@ const SLEEP_ENTITIES = [
 
 const ENTITIES = [...FP2_ENTITIES, ...SLEEP_ENTITIES];
 
+// Grant manifest: entities/actions unchanged since 0.2.0, so the
+// manifest version stays "0.2.0" even though the add-on is 0.3.0 --
+// changing the manifest would force a grant re-approval for no scope
+// change (heartbeat/guard/epsilon are add-on-internal).
 const MANIFEST = {
   name: "Belief Shadow (phantom)",
   version: "0.2.0",
@@ -136,6 +147,7 @@ assertLoopbackDestination(BELIEF_URL, {
 const DATA_DIR = process.env.BELIEF_DATA_DIR || "/data";
 const CONNECT_RETRY_MS = Math.max(1000, Number(process.env.BELIEF_CONNECT_RETRY_MS || "30000") || 30000);
 const HISTORY_CHUNK = 10; // Authority limit: max 10 entities per history query.
+const HEARTBEAT_MS = Math.max(1000, Number(process.env.BELIEF_HEARTBEAT_MS || "60000") || 60000);
 
 const LEVELS = { debug: 10, info: 20, warning: 30, error: 40 };
 const LOG_LEVEL = LEVELS[process.env.BELIEF_LOG_LEVEL] ?? LEVELS.info;
@@ -151,9 +163,16 @@ function emit(obj) {
 
 let identity = null;
 let lastStatusKey = null;
-function emitStatus(status, extra = {}) {
+let currentStatus = null;
+let currentStatusExtra = {};
+let heartbeatSeq = 0;
+function emitStatus(status, extra = {}, heartbeat = false) {
+  currentStatus = status;
+  currentStatusExtra = extra;
   const key = `${status}|${extra.detail || ""}|${extra.pairing_code || ""}`;
-  if (key === lastStatusKey) return;
+  // Change-driven emits are deduplicated; heartbeats always go out so
+  // Python sees continuing liveness even when nothing changes.
+  if (!heartbeat && key === lastStatusKey) return;
   lastStatusKey = key;
   emit({
     type: "status",
@@ -164,9 +183,21 @@ function emitStatus(status, extra = {}) {
     detail: extra.detail ?? null,
     pairing_code: extra.pairing_code ?? null,
     request_id: extra.request_id ?? null,
+    heartbeat,
+    heartbeat_seq: heartbeatSeq,
     received_utc: new Date().toISOString(),
   });
 }
+
+// 60 s heartbeat: re-emit the current status so the Python freshness
+// guard's liveness clock keeps advancing while the path is alive, and
+// stops advancing if this shim or the connection path dies.
+const heartbeatTimer = setInterval(() => {
+  if (currentStatus === null) return;
+  heartbeatSeq += 1;
+  emitStatus(currentStatus, currentStatusExtra, true);
+}, HEARTBEAT_MS);
+heartbeatTimer.unref?.();
 
 // ---------------------------------------------------------------- identity
 

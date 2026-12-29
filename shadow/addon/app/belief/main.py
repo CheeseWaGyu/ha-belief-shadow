@@ -14,6 +14,10 @@ Protocol (one JSON object per line):
     {"type":"status","subscription_state":"connected"|"disconnected"|
      "awaiting_approval"|"error"|"unconfigured","detail":str,
      "consumer_public_key":str|null}
+     (the shim also re-emits the current status every 60 s as a
+     heartbeat with "heartbeat":true and a monotonic "heartbeat_seq",
+     so a silent-but-connected observation path is distinguishable
+     from a dead one; see guard.py)
 
   Python -> shim
     {"type":"belief_update","payload_json":"<canonical JSON string>"}
@@ -68,7 +72,7 @@ except ImportError:  # direct module import (python belief/main.py)
     from engine import BeliefEngine, canonical_payload_json  # type: ignore
     from phantom_phase1a import load_config  # type: ignore
 
-    ADDON_VERSION = "0.1.0"
+    ADDON_VERSION = "0.3.0"
 
 READBACK_DAYS = 7
 # A previous health tick older than this at startup counts as a restart gap.
@@ -110,6 +114,11 @@ class BeliefService:
         self.consumer_public_key: str | None = None
         self._disconnected_since: datetime | None = None
         self._ever_connected = False
+        # Last shim-message receipt: observation-path liveness for the
+        # freshness guard. Any shim message (observation, history,
+        # status, heartbeat) confirms the path is alive; a quiet room
+        # stays fresh via the 60 s heartbeat alone.
+        self.last_liveness_utc: datetime | None = None
 
     # -- startup -------------------------------------------------------------
     def warm_up(self, now: datetime | None = None) -> dict:
@@ -174,6 +183,7 @@ class BeliefService:
     ) -> list[dict]:
         """Consume one shim message; return outbound messages to send."""
         now = now or datetime.now(timezone.utc)
+        self.last_liveness_utc = now
         kind = msg.get("type")
         if kind == "observation":
             self.engine.ingest_observation(
@@ -257,8 +267,16 @@ class BeliefService:
     def tick(self, tick_utc: datetime | None = None) -> dict:
         """One recorded tick; returns the belief_update message to send."""
         t = _floor_minute(tick_utc or datetime.now(timezone.utc))
+        liveness_age_sec = (
+            None
+            if self.last_liveness_utc is None
+            else max(0.0, (t - self.last_liveness_utc).total_seconds())
+        )
         payload = self.engine.tick(
-            t, subscription_state=self.subscription_state, record=True
+            t,
+            subscription_state=self.subscription_state,
+            record=True,
+            liveness_age_sec=liveness_age_sec,
         )
         return {
             "type": "belief_update",

@@ -43,6 +43,7 @@ from datetime import datetime, timedelta, timezone
 try:  # package import (python -m belief.main, tests)
     from . import __version__ as ADDON_VERSION
     from .db import BeliefDB, fmt_utc, parse_utc
+    from .guard import GuardInputs, apply_guards
     from .phantom_phase1a import (
         ENTITY_PREFIX,
         FAULTS,
@@ -57,6 +58,7 @@ try:  # package import (python -m belief.main, tests)
     )
 except ImportError:  # direct module import (python belief/main.py)
     from db import BeliefDB, fmt_utc, parse_utc  # type: ignore
+    from guard import GuardInputs, apply_guards  # type: ignore
     from phantom_phase1a import (  # type: ignore
         ENTITY_PREFIX,
         FAULTS,
@@ -70,7 +72,7 @@ except ImportError:  # direct module import (python belief/main.py)
         load_config,
     )
 
-    ADDON_VERSION = "0.1.0"
+    ADDON_VERSION = "0.3.0"
 
 USE_CASES = ("notify", "light_hold", "vacuum_gate", "ai_context")
 
@@ -83,6 +85,19 @@ ABSTAIN_LONG_MINUTES = 30
 # Parallel recording of the 20-minute suspect variant (abstain analysis:
 # 影モードで20分/30分を並行記録して比較する). Recommendation stays at 30.
 NOTIFY_PARALLEL_UNCORROBORATED_MINUTES = 20
+# Outward epsilon widening of every published envelope (addon 0.3.0).
+# The Lean core proves containment over Rat; float endpoints can round
+# inward by ~1e-15 (measured max deviation vs exact arithmetic, see
+# files/differential-rounding-2026-12-29.md). Widening outward by 1e-9
+# restores a containment margin at negligible width cost (max +2e-9).
+ENVELOPE_EPSILON = 1e-9
+
+
+def widen_outward(
+    interval: tuple[float, float], epsilon: float = ENVELOPE_EPSILON
+) -> tuple[float, float]:
+    lo, hi = interval
+    return (max(0.0, lo - epsilon), min(1.0, hi + epsilon))
 
 
 def canonical_payload_json(payload: dict) -> str:
@@ -446,12 +461,20 @@ class BeliefEngine:
         tick_utc: str | datetime,
         subscription_state: str = "connected",
         record: bool = True,
+        liveness_age_sec: float | None = None,
     ) -> dict | None:
         """Advance every zone one minute. Returns the belief-update payload,
-        or None for a warm-up (record=False) tick."""
+        or None for a warm-up (record=False) tick.
+
+        ``liveness_age_sec`` is the age of the last observation-path
+        liveness confirmation (shim status/heartbeat/observation receipt;
+        see guard.py). None means never confirmed and is stale: decisive
+        decisions downgrade to abstain. Warm-up replay passes 0.0 because
+        replayed minutes are historical, not live claims."""
         t = parse_utc(tick_utc)
         watermark = self.db.max_observation_id()
         zones_payload: dict[str, dict] = {}
+        guard_fired: list[str] = []
 
         for zone in self.zones.values():
             if zone.first_tick_utc is None:
@@ -484,9 +507,39 @@ class BeliefEngine:
                 room_i = _widen(room_i, w)
                 ghost_i = _widen(ghost_i, w)
                 mis_i = _widen(mis_i, w)
+            # Epsilon outward widening before deciding, so the recorded
+            # intervals, the payload and the decision all see the same
+            # containment-margined envelope.
+            target_i = widen_outward(target_i)
+            room_i = widen_outward(room_i)
+            ghost_i = widen_outward(ghost_i)
+            mis_i = widen_outward(mis_i)
+            fault_env = {
+                fault: widen_outward(env) for fault, env in fault_env.items()
+            }
             decision, reason = decide(
                 obs, target_i, room_i, ghost_i, self.config["thresholds"]
             )
+            # Downgrade-only guards (freshness + asymmetric absent),
+            # applied before episode tracking and recommendations so the
+            # recorded decision is the guarded one (auditability).
+            guarded_decision, guarded_reason = apply_guards(
+                decision,
+                reason,
+                GuardInputs(
+                    support_activity=obs.support_activity,
+                    support_known=obs.support_known,
+                    subscription_state=subscription_state,
+                    liveness_age_sec=liveness_age_sec,
+                ),
+            )
+            if guarded_decision != decision:
+                guard_fired.append(
+                    f"{zone.name}:"
+                    + ("freshness" if "freshness guard" in guarded_reason
+                       else "asymmetric")
+                )
+            decision, reason = guarded_decision, guarded_reason
             if subscription_state != "connected":
                 reason = f"{reason} (subscription {subscription_state})"
 
@@ -549,6 +602,14 @@ class BeliefEngine:
             "health": {
                 "subscription_state": subscription_state,
                 "last_event_utc": fmt_utc(self.last_event_utc),
+                # Guard observability (design doc section 4.4). Extra
+                # health keys are ignored by the current companion.
+                "liveness_age_sec": (
+                    None
+                    if liveness_age_sec is None
+                    else round(liveness_age_sec, 1)
+                ),
+                "guard_fired": guard_fired,
             },
             "zones": zones_payload,
         }
@@ -618,7 +679,12 @@ class BeliefEngine:
         end = parse_utc(end_utc)
         ticks = 0
         while t <= end:
-            self.tick(t, subscription_state=subscription_state, record=False)
+            self.tick(
+                t,
+                subscription_state=subscription_state,
+                record=False,
+                liveness_age_sec=0.0,
+            )
             ticks += 1
             t += timedelta(minutes=1)
         return ticks

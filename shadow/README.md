@@ -70,6 +70,15 @@ health、shadow属性付き）。既存オートメーションには接続し�
     不在消灯はabstain中保留＋裏付け停止後30分上限、掃除機はabstainで
     起動しない）。切断中ティックは対象状態を `unknown` としてabstainにし、
     absentにしない。episodesは完了時に追記。
+  - `guard.py`（0.3.0）: 判定層のdowngrade-onlyガード2種
+    （設計: `files/freshness-asymmetric-guard-2026-12-29.md`）。
+    鮮度ガードは観測経路の生存確認（シムstatus/heartbeat/観測受信）が
+    180秒超途絶えたらdecisive判定（absent/present/suspect）をabstainへ
+    落とす。非対称ガードは裏付けゾーン既知ONでabsentを即abstainへ落とす
+    （presentは作らない）。公開区間はε=1e-9外向き拡大済み
+    （浮動小数の内向き丸めに対する包含マージン）。
+    シムは60秒ごとに現在statusをheartbeat再送する（アドオン内部通信
+    のみ。grant manifestは0.2.0のまま不変で再承認不要）。
   - `main.py`: Nodeシムを子プロセス起動しJSONLで双方向通信。
     起動時に直近7日の観測を読み戻してリプレイでフィルタを温める
     （過去分のbeliefsは追記しない。欠測はgapsに記録）。
