@@ -4,7 +4,11 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
+from homeassistant.components.sensor import (
+    SensorDeviceClass,
+    SensorEntity,
+    SensorStateClass,
+)
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -22,6 +26,12 @@ class BeliefShadowSensor(BeliefShadowEntity, SensorEntity):
         if spec.kind == "decision":
             self._attr_device_class = SensorDeviceClass.ENUM
             self._attr_options = list(DECISIONS)
+        elif spec.kind in ("room_lower", "room_upper", "ghost_lower", "ghost_upper"):
+            # Probability interval endpoints in [0, 1]. state_class makes
+            # HA history render a line graph and record long-term statistics
+            # instead of a color timeline; value scale stays 0-1.
+            self._attr_state_class = SensorStateClass.MEASUREMENT
+            self._attr_suggested_display_precision = 4
 
     @property
     def native_value(self) -> Optional[Any]:
